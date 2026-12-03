@@ -1,10 +1,12 @@
-from os import environ
+import os
 from Entity.entity import Entity 
 from Environment.environment import Environment
 from Environment.rebuild_generation import Generation
 from Image.draw_screen import DrawImage
 from Environment.filter import Filter
 import json
+
+DATA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Data', 'data.json')
 
 starting_population = 100
 lower_bound_threshold = int(starting_population/3)
@@ -21,7 +23,7 @@ if __name__ == '__main__':
     draw = DrawImage(world_size=world_size)
     
     if load_latest: # Loads the latest savefile
-        environment = json.load(open('src\World\Data\data.json'))
+        environment = json.load(open(DATA_PATH))
         entities = Entity.update_entity_values(environment=environment, world_size=world_size)
     else: # Otherwise, builds new entity object list
         entities = [Entity(genome_length=genome_length) for entity in range(starting_population)]

@@ -1,12 +1,22 @@
 from scipy.spatial import distance
 import math
 import numpy as np
+from Environment.neighbors import nearest_neighbor_index
 
 class Sensors:
     def __init__(self, entity, environment):
         self.Entity = entity
         self.environment = environment
         
+    def _neighbor(self):
+        '''Closest other entity's properties (by name-safe lookup), or None if alone.'''
+        index, _ = nearest_neighbor_index(self.environment, self.Entity)
+        return None if index is None else self.environment['environment_json'][index]
+
+    def _neighbor_position(self):
+        index, _ = nearest_neighbor_index(self.environment, self.Entity)
+        return None if index is None else self.environment['all_entity_locations'][index]
+
     def __sigmoid(self, x):
         return 1 / (1 + math.exp(-x))
         
@@ -50,11 +60,10 @@ class Sensors:
         return [1 if self.Entity.can_mate else -1][0]
     
     def proximity_to_neighbor_XY(self):
-        nodes = self.environment['all_entity_locations'][:]
         node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
+        closest_node = self._neighbor_position()
+        if closest_node is None:
+            return 0, 0
         
         x0, y0 = node
         x1, y1 = closest_node
@@ -64,14 +73,10 @@ class Sensors:
         return x/1000, y/1000
     
     def direction_to_neighbor(self):
-        nodes = self.environment['all_entity_locations'][:]
         node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        
-        if closest_node == node:
-            return
+        closest_node = self._neighbor_position()
+        if closest_node is None:
+            return 0
         
         x0, y0 = node
         x1, y1 = closest_node
@@ -126,149 +131,101 @@ class Sensors:
         return direction
     
     def proximity_liked_intensity(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         liked = math.tanh(interacting_with['liked'])
         return liked
 
     def proximity_liked_difference(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         liked = math.tanh(self.Entity.liked - interacting_with['liked'])
         return liked
     
     def proximity_energy_intensity(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         energy = (interacting_with['energy']/50)-1
         return energy
     
     def proximity_energy_difference(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         energy_difference = (self.Entity.energy - interacting_with['energy'])/100
         energy = math.tanh(energy_difference)
         return energy
     
     def proximity_food_intensity(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         food = (interacting_with['food']/100) - 1
         return food
     
     def proximity_food_difference(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         food_difference = (self.Entity.food - interacting_with['food'])/100
         food = math.tanh(food_difference)
         return food
     
     def proximity_health_intensity(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         health = (interacting_with['health']-100)/100
         return health
     
     def proximity_health_difference(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         health_difference = (self.Entity.health - interacting_with['health'])/100
         health = math.tanh(health_difference)
         return health
     
     def proximity_strength_intensity(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         strength= (interacting_with['strength']/50)-1
         return strength
     
     def proximity_strength_difference(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         strength_difference = (self.Entity.strength - interacting_with['strength'])/100
         strength = math.tanh(strength_difference)
         return strength
     
     def proximity_current_velocity_intensity(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         current_velocity = (interacting_with['current_velocity']/50)
         return current_velocity
     
     def proximity_current_speed_difference(self):
-        nodes = self.environment['all_entity_locations'][:]
-        node = self.Entity.position
-        nodes.remove(node)
-        
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        closest_node_index = self.environment['all_entity_locations'].index(closest_node)
-        interacting_with = self.environment['environment_json'][closest_node_index]
+        interacting_with = self._neighbor()
+        if interacting_with is None:
+            return 0
         
         current_velocity_difference = (self.Entity.current_velocity - interacting_with['current_velocity'])/100
         current_velocity = math.tanh(current_velocity_difference)
