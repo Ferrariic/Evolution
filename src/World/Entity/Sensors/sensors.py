@@ -1,21 +1,40 @@
 from scipy.spatial import distance
 import math
 import numpy as np
-from Environment.neighbors import nearest_neighbor_index
+from Environment.neighbors import nearest_neighbor_index, location_array, mate_array
 
 class Sensors:
     def __init__(self, entity, environment):
         self.Entity = entity
         self.environment = environment
+        # A Sensors object lives for one think(), during which the entity does not move,
+        # so the nearest neighbour and nearest mate are found once and reused by every sensor.
+        self._nearest = None
+        self._mate = ()
+
+    def _nearest_index(self):
+        if self._nearest is None:
+            self._nearest = nearest_neighbor_index(self.environment, self.Entity)[0]
+        return self._nearest
         
     def _neighbor(self):
         '''Closest other entity's properties (by name-safe lookup), or None if alone.'''
-        index, _ = nearest_neighbor_index(self.environment, self.Entity)
+        index = self._nearest_index()
         return None if index is None else self.environment['environment_json'][index]
 
     def _neighbor_position(self):
-        index, _ = nearest_neighbor_index(self.environment, self.Entity)
+        index = self._nearest_index()
         return None if index is None else self.environment['all_entity_locations'][index]
+
+    def _closest_mate(self):
+        '''Position of the closest possible mate of the other sex, or None if there is none.'''
+        if self._mate == ():
+            nodes = self.environment['mate_female_positions' if self.Entity.is_Male == True else 'mate_male_positions']
+            if len(nodes) == 0:
+                self._mate = None
+            else:
+                self._mate = nodes[distance.cdist([self.Entity.position], mate_array(self.environment, self.Entity.is_Male == True)).argmin()]
+        return self._mate
 
     def __sigmoid(self, x):
         return 1 / (1 + math.exp(-x))
@@ -84,6 +103,17 @@ class Sensors:
         return direction
     
     def population_XY(self):
+        # Same result as the list version below (remove self, count who is above/below),
+        # done on the year's cached array. Removing an entry equal to our own position only
+        # changes the denominator, since it is neither greater nor smaller.
+        arr = location_array(self.environment)
+        x, y = self.Entity.position
+        if len(arr) >= 2 and ((arr[:, 0] == x) & (arr[:, 1] == y)).any():
+            others = len(arr) - 1
+            x_density = (arr[:, 0] > x).sum()/others - (arr[:, 0] < x).sum()/others
+            y_density = (arr[:, 1] > y).sum()/others - (arr[:, 1] < y).sum()/others
+            return x_density, y_density
+
         nodes = self.environment['all_entity_locations'][:]
         node = self.Entity.position
         nodes.remove(node)
@@ -96,15 +126,9 @@ class Sensors:
         return x_density, y_density
     
     def proximity_to_mate_XY(self): 
-        if self.Entity.is_Male == True:
-            nodes = self.environment['mate_female_positions'][:]
-        else:
-            nodes = self.environment['mate_male_positions'][:]
         node = self.Entity.position
-        
-        try:
-            closest_node = nodes[distance.cdist([node], nodes).argmin()]
-        except:
+        closest_node = self._closest_mate()
+        if closest_node is None:
             return 0, 0
         
         x0, y0 = node
@@ -115,15 +139,10 @@ class Sensors:
         return x/1000, y/1000 # maybe replace with max world size
     
     def direction_to_mate(self):
-        if self.Entity.is_Male == True:
-            nodes = self.environment['mate_female_positions'][:]
-        else:
-            nodes = self.environment['mate_male_positions'][:]
         node = self.Entity.position
-        
-        if len(nodes) == 0:
+        closest_node = self._closest_mate()
+        if closest_node is None:
             return 0
-        closest_node = nodes[distance.cdist([node], nodes).argmin()]
         
         x0, y0 = node
         x1, y1 = closest_node

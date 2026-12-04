@@ -3,3 +3,4 @@ launch.json
 __pycache__/
 data.json
 /venv/
+settings.json
