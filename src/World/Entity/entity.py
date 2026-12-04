@@ -1,4 +1,5 @@
 import random
+import config
 import string
 from os import environ
 
@@ -21,11 +22,18 @@ class Entity:
         """
         self.properties = properties
         self.genome_length = genome_length
-        
+
+        if self.properties is not None:
+            # Rebuilt from a saved record (every creature, every year): every field is
+            # overwritten below, so skip the random setup (genome generation and decoding
+            # were about a third of the run time).
+            self.__load_properties()
+            return
+
         """
             Entity properties
         """
-        
+
         '''random name given'''
         self.name = ''.join(random.choices(string.ascii_uppercase + string.digits, k = 12))
         
@@ -40,13 +48,13 @@ class Entity:
         self.health = assign_health_HEX2INT127(self.genome)
         
         '''world properties'''
-        self.position = [random.randint(-256,256),random.randint(-256,256)]
+        self.position = config.spawn_position()
         self.direction = random.randint(0,359)
         self.current_velocity = self.velocity
         
         '''self properties'''
         self.inventory = []
-        self.food = random.randint(80,100)
+        self.food = config.birth_food()
         self.energy = 100
         self.liked = 0
         self.children = 0
@@ -57,32 +65,32 @@ class Entity:
         self.is_alive = True
         self.brain = None
         self.cause_of_death = None
-        
-        if self.properties is not None:
-            self.name = self.properties['name']
-            self.genome = self.properties['genome']
-            self.position = self.properties['position']
-            self.velocity = self.properties['velocity']
-            self.current_velocity = self.properties['current_velocity']
-            self.direction = self.properties['direction']
-            self.is_alive = self.properties['is_Alive']
-            self.is_Male = self.properties['is_Male']
-            self.will_Flee = self.properties['will_Flee']
-            self.generation =  self.properties['generation']
-            self.age = self.properties['age']
-            self.size = self.properties['size']
-            self.strength = self.properties['strength']
-            self.health = self.properties['health']
-            self.children = self.properties['children']
-            self.image = self.properties['image']
-            self.food = self.properties['food']
-            self.is_starving = self.properties['is_starving']
-            self.liked = self.properties['liked']
-            self.energy = self.properties['energy']
-            self.inventory = self.properties['inventory']
-            self.can_mate = self.properties['can_mate']
-            self.brain = self.properties['brain']
-            self.cause_of_death = self.properties['cause_of_death']
+
+    def __load_properties(self):
+        self.name = self.properties['name']
+        self.genome = self.properties['genome']
+        self.position = self.properties['position']
+        self.velocity = self.properties['velocity']
+        self.current_velocity = self.properties['current_velocity']
+        self.direction = self.properties['direction']
+        self.is_alive = self.properties['is_Alive']
+        self.is_Male = self.properties['is_Male']
+        self.will_Flee = self.properties['will_Flee']
+        self.generation =  self.properties['generation']
+        self.age = self.properties['age']
+        self.size = self.properties['size']
+        self.strength = self.properties['strength']
+        self.health = self.properties['health']
+        self.children = self.properties['children']
+        self.image = self.properties['image']
+        self.food = self.properties['food']
+        self.is_starving = self.properties['is_starving']
+        self.liked = self.properties['liked']
+        self.energy = self.properties['energy']
+        self.inventory = self.properties['inventory']
+        self.can_mate = self.properties['can_mate']
+        self.brain = self.properties['brain']
+        self.cause_of_death = self.properties['cause_of_death']
 
     def export_entity_values(self):
         properties = {
@@ -256,25 +264,10 @@ class Entity:
             '33' : sensor.proximity_current_speed_difference(), # Difference in current speed between self and neighbor 
             }
 
-            '''inner neurons'''
-            # Establish inner neurons and their goals
-            INNER_NEURONS = 10
-            self.inner_neurons = {str(key):0 for key in range(INNER_NEURONS)}
-            
-            '''output neurons'''
-            # Establish motor neurons and their outputs
-            MOVEMENT_OUTPUTS = ['UP','DN','L','R','UPR','UPL','DNR','DNL','RANDOM','REVERSE','FORWARD','HALT']
-            DIRECTION_VELOCITY_OUTPUTS = ['DIR_RIGHT','DIR_LEFT','DIR_REVERSE','VEL_REDUCE','VEL_INCREASE']
-            INTERACTION_OUTPUTS = ['ATTACK','HUNT','SHARE_FOOD','HEAL_OTHER']
-            INDIVIDUAL_OUTPUTS = ['REST']
-            MATE_OUTPUTS = ['MATE','SELF_REPLICATE']
+            '''inner and output neurons never change; built once at import (see bottom of file)'''
+            self.inner_neurons = INNER_NEURON_TABLE
+            self.output_neurons = OUTPUT_NEURON_TABLE
 
-            OUTPUTS = MOVEMENT_OUTPUTS+\
-                    DIRECTION_VELOCITY_OUTPUTS+\
-                    INTERACTION_OUTPUTS+\
-                    INDIVIDUAL_OUTPUTS+MATE_OUTPUTS
-            self.output_neurons = {str(key):value for key,value in enumerate(OUTPUTS)}
-            
         def __build_brain_connections(self):
             instructions = translate_genome_HEX2OUT(genome=self.Entity.genome) # loads instructions for brain
             n_input, n_inner, n_output = len(self.input_neurons), len(self.inner_neurons), len(self.output_neurons)
@@ -338,3 +331,23 @@ class Entity:
                    Actions=self.Actions(environment=environment, Entity=self),
                    environment=environment
                    ).think()
+
+
+'''inner neurons'''
+# Establish inner neurons and their goals
+INNER_NEURONS = 10
+INNER_NEURON_TABLE = {str(key):0 for key in range(INNER_NEURONS)}
+
+'''output neurons'''
+# Establish motor neurons and their outputs
+MOVEMENT_OUTPUTS = ['UP','DN','L','R','UPR','UPL','DNR','DNL','RANDOM','REVERSE','FORWARD','HALT']
+DIRECTION_VELOCITY_OUTPUTS = ['DIR_RIGHT','DIR_LEFT','DIR_REVERSE','VEL_REDUCE','VEL_INCREASE']
+INTERACTION_OUTPUTS = ['ATTACK','HUNT','SHARE_FOOD','HEAL_OTHER']
+INDIVIDUAL_OUTPUTS = ['REST']
+MATE_OUTPUTS = ['MATE','SELF_REPLICATE']
+
+OUTPUTS = MOVEMENT_OUTPUTS+\
+        DIRECTION_VELOCITY_OUTPUTS+\
+        INTERACTION_OUTPUTS+\
+        INDIVIDUAL_OUTPUTS+MATE_OUTPUTS
+OUTPUT_NEURON_TABLE = {str(key):value for key,value in enumerate(OUTPUTS)}

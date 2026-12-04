@@ -1,3 +1,4 @@
+import config
 import random
 import numpy as np
 import textwrap
@@ -134,7 +135,7 @@ def mate_parents_OBJ_DICT(entity, interaction_target):
     new_entity['velocity'] = assign_velocity_HEX2INT(new_entity['genome'])
     new_entity['current_velocity'] = new_entity['velocity'] 
     new_entity['will_Flee'] = assign_flee_HEX2BOOL(new_entity['genome'])
-    new_entity['food'] = random.randint(80,100)
+    new_entity['food'] = config.birth_food()
     new_entity['children'] = 0
     new_entity['direction'] = random.randint(0,359)
     new_entity['is_Alive'] = True
@@ -165,7 +166,7 @@ def mate_parents_OBJ_OBJ(entity1, entity2):
     new_entity['image'] = assign_image_8X8(new_entity['genome'])
     new_entity['is_Male'] = assign_male_HEX2BOOL(new_entity['genome'])
     new_entity['current_velocity'] = new_entity['velocity'] 
-    new_entity['food'] = random.randint(80,100)
+    new_entity['food'] = config.birth_food()
     new_entity['generation'] = int(max([entity1.generation, entity2.generation])+1)
     new_entity['children'] = 0
     new_entity['direction'] = random.randint(0,359)
@@ -177,7 +178,7 @@ def mate_parents_OBJ_OBJ(entity1, entity2):
     new_entity['is_starving'] = False
     new_entity['liked'] = 0
     new_entity['inventory'] = []
-    new_entity['position'] = [random.randint(-256,256),random.randint(-256,256)]
+    new_entity['position'] = config.spawn_position()
 
     new_entity['cause_of_death'] = None
     return new_entity

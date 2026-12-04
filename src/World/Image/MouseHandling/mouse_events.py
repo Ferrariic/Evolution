@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.spatial import distance
 import cv2
+from ..text import label
 
 class MouseEvents:
     def __init__(self, mouseposition, environment, world, world_size):
@@ -87,7 +88,7 @@ class MouseEvents:
         
         text = f'{name} {genome_header} H:{health} A:{age} S:{strength} E:{energy} F:{food} G:{genome_length}'
         try:
-            self.world = cv2.putText(img=self.world, text=text, org=(10,485), fontFace=cv2.FONT_HERSHEY_TRIPLEX, fontScale=.4, thickness=1, color=(255,255,255))
+            self.world = label(self.world, text, (10, self.world.shape[0]-34))
         except:
             pass
         

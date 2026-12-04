@@ -23,6 +23,8 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 7. Run the file `World.py` in `src\World\World.py`
+8. A start menu opens. Set the starting population, years per generation, world size, food at birth and the other start settings, then press **Start**. Your choices are remembered for next time.
+9. While it runs, click a creature to see its stats. **Speed** in the menu sets how fast it plays (Slow, Normal, Fast, or Turbo, which draws one year in ten); press **+** and **-** to change it while running. Press **Esc** or close the window to go back to the menu. To skip the menu and reuse the last settings, run `python src\World\World.py --no-menu`.
 
 ### What are the different screen-related elements?
 **Sprites**

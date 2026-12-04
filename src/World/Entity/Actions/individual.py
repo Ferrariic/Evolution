@@ -1,9 +1,10 @@
 import math
 from os import environ
 from Entity.genetics import *
+from Environment.neighbors import name_index
 
 def update_environment(environment, entity):
-    name_position = environment['all_entity_names'].index(entity.name)
+    name_position = name_index(environment, entity.name)
     environment['environment_json'][name_position] = entity.export_entity_values()
 
 def individual_REST(environment, entity):

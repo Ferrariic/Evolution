@@ -1,7 +1,7 @@
 from os import environ
 from scipy.spatial import distance
 from Entity.genetics import *
-from Environment.neighbors import nearest_neighbor_index
+from Environment.neighbors import nearest_neighbor_index, name_index
 
 """
     Interaction backup functions
@@ -13,10 +13,10 @@ def closest_node(environment, entity, distance_threshold=16):
     return environment['environment_json'][index]
 
 def update_environment(environment, entity, interaction_target):
-    entity_position = environment['all_entity_names'].index(entity.name)
+    entity_position = name_index(environment, entity.name)
     environment['environment_json'][entity_position] = entity.export_entity_values()
     
-    target_position = environment['all_entity_names'].index(interaction_target['name'])
+    target_position = name_index(environment, interaction_target['name'])
     environment['environment_json'][target_position] = interaction_target
 
 '''interaction functions'''    

@@ -1,5 +1,6 @@
 import math
 import random
+from Environment.neighbors import name_index, is_occupied as _is_occupied
 
 """
     movement backup functions
@@ -7,13 +8,10 @@ import random
     -x/+x = left/right
 """
 def is_occupied(environment, goal):
-    locations = environment['all_entity_locations']
-    if goal in locations:
-        return True
-    return False
+    return _is_occupied(environment, goal)
 
 def update_environment(environment, entity):
-    name_position = environment['all_entity_names'].index(entity.name)
+    name_position = name_index(environment, entity.name)
     environment['environment_json'][name_position] = entity.export_entity_values()
     
 '''movement functions'''
