@@ -26,6 +26,9 @@ pip install -r requirements.txt
 8. A start menu opens. Set the starting population, years per generation, world size, food at birth and the other start settings, then press **Start**. Your choices are remembered for next time.
 9. While it runs, click a creature to see its stats. **Speed** in the menu sets how fast it plays (Slow, Normal, Fast, or Turbo, which draws one year in ten); press **+** and **-** to change it while running. Press **Esc** or close the window to go back to the menu. To skip the menu and reuse the last settings, run `python src\World\World.py --no-menu`.
 
+### Rust version
+`rust/` holds a standalone Rust port. For the same seed it runs the same simulation, about 25 to 60 times faster, with its own window and menu. See [rust/README.md](rust/README.md) for how to build it, use it and check it against the Python version.
+
 ### What are the different screen-related elements?
 **Sprites**
 
