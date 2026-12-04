@@ -16,8 +16,6 @@ class Entity:
         """
             Inner class declaration
         """
-        self.Brain # Entity Brain
-        
         """
             External properties to load
         """
@@ -279,11 +277,15 @@ class Entity:
             
         def __build_brain_connections(self):
             instructions = translate_genome_HEX2OUT(genome=self.Entity.genome) # loads instructions for brain
-            self.Entity.brain = [[(['input' if (instructions[connection]['source_type'])==1 else 'inner'][0]),
-               (instructions[connection]['source_ID']%[len(self.inner_neurons) if instructions[connection]['source_ID']==0 else len(self.input_neurons)][0]),
-               (['output' if (instructions[connection]['sink_type'])==1 else 'inner'][0]),
-               ((instructions[connection]['source_ID'])%([len(self.inner_neurons) if instructions[connection]['source_ID']==0 else len(self.output_neurons)][0])),
-               (instructions[connection]['weight'])] for connection in instructions]
+            n_input, n_inner, n_output = len(self.input_neurons), len(self.inner_neurons), len(self.output_neurons)
+            brain = []
+            for connection in instructions.values():
+                source_type = 'input' if connection['source_type'] == 1 else 'inner'
+                sink_type = 'output' if connection['sink_type'] == 1 else 'inner'
+                source_id = connection['source_ID'] % (n_input if source_type == 'input' else n_inner)
+                sink_id = connection['sink_ID'] % (n_output if sink_type == 'output' else n_inner)
+                brain.append([source_type, source_id, sink_type, sink_id, connection['weight']])
+            self.Entity.brain = brain
             
         def __prune_connections(self):
             pruned_brain = []
@@ -302,8 +304,12 @@ class Entity:
                         continue
 
                 # Trims loops that have no input and output
-                if (connection[0:2] == connection[2:4]) & (connection[0] == connection[2] == 'inner'):
-                    if ~((connection[0:2] in brain_output_section) & (connection[2:4] in brain_input_section)):
+                # (ignore the loop itself, which trivially feeds and reads its own neuron)
+                if (connection[0:2] == connection[2:4]) and (connection[0] == connection[2] == 'inner'):
+                    others = [c for c in self.Entity.brain if c is not connection]
+                    fed = any(c[2:4] == connection[0:2] for c in others)
+                    read = any(c[0:2] == connection[2:4] for c in others)
+                    if not (fed and read):
                         continue
                     
                 pruned_brain.append(connection)

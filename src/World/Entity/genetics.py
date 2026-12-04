@@ -24,8 +24,11 @@ def translate_genome_HEX2OUT(genome):
     # 1-8 - source ID [unsigned % number of neurons to tell which neuron]
     # 9 - sink type [0 - internal neuron, 1 - output neuron]
     # 10-16 - sink ID [unsigned % number of neurons to tell which neuron]
-    # 17-32 - weight (divide to get actual)
-    RNA = decode_genome_HEX2BIN(genome)
+    # 16 - weight sign [0 - negative, 1 - positive]
+    # 17-32 - weight magnitude (scaled to 0..4)
+    # mutate=False: mutation happens once, at crossover. Translating a genome
+    # into a brain should be deterministic so the brain matches the genome.
+    RNA = decode_genome_HEX2BIN(genome, mutate=False)
     instructions = dict()
     for connection_number, instruction in enumerate(RNA):
         instructions[connection_number] = {}
@@ -33,7 +36,8 @@ def translate_genome_HEX2OUT(genome):
         instructions[connection_number]['source_ID'] = int(instruction[1:8],2)
         instructions[connection_number]['sink_type'] = int(instruction[8],2)
         instructions[connection_number]['sink_ID'] = int(instruction[9:16],2)
-        instructions[connection_number]['weight'] = int(instruction[16:33],2)/int('1111111111111111',2)*4*([-1,1][random.randrange(2)])
+        sign = 1 if instruction[16] == '1' else -1  # heritable sign, encoded in the genome
+        instructions[connection_number]['weight'] = sign*int(instruction[17:32],2)/int('111111111111111',2)*4
     return instructions
     
 '''cross over for mating'''
@@ -142,7 +146,7 @@ def mate_parents_OBJ_DICT(entity, interaction_target):
     new_entity['is_starving'] = False
     new_entity['job_tasks'] = 0
     new_entity['inventory'] = []
-    new_entity['position'] = entity.position
+    new_entity['position'] = list(entity.position) # copy: status.py edits positions in place
     new_entity['generation'] = int(max([entity.generation,interaction_target['generation']])+1)
     new_entity['cause_of_death'] = None
     return new_entity

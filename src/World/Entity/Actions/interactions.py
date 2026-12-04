@@ -1,34 +1,22 @@
 from os import environ
 from scipy.spatial import distance
 from Entity.genetics import *
+from Environment.neighbors import nearest_neighbor_index
 
 """
     Interaction backup functions
 """
 def closest_node(environment, entity, distance_threshold=16):
-    nodes = environment['all_entity_locations'][:]
-    node = entity.position
-    
-    nodes.remove(node)
-    
-    closest_node = nodes[distance.cdist([node], nodes).argmin()]
-    closest_node_index = environment['all_entity_locations'].index(closest_node)
-    
-    x0, y0 = node
-    x1, y1 = closest_node
-    displacement = abs((((x0-x1)**2)+((y0-y1)**2))**(1/2))
-    if displacement <= distance_threshold:
-        interacting_with = environment['environment_json'][closest_node_index]
-        if interacting_with['name'] == entity.name:
-            return None
-        return interacting_with
-    return None
+    index, displacement = nearest_neighbor_index(environment, entity)
+    if index is None or displacement > distance_threshold:
+        return None
+    return environment['environment_json'][index]
 
 def update_environment(environment, entity, interaction_target):
     entity_position = environment['all_entity_names'].index(entity.name)
     environment['environment_json'][entity_position] = entity.export_entity_values()
     
-    target_position = environment['all_entity_names'].index(entity.name)
+    target_position = environment['all_entity_names'].index(interaction_target['name'])
     environment['environment_json'][target_position] = interaction_target
 
 '''interaction functions'''    
@@ -52,7 +40,7 @@ def interact_ATTACK(environment, entity):
     if interaction_target['health'] < 0:
         print(f"{entity.name} -KILLED-> {interaction_target['name']}")
         interaction_target['cause_of_death'] = 'Attacked'
-        entity.food += (interaction_target['food'] + interaction_target['health']*interaction_target['size']) # takes their food
+        entity.food += interaction_target['food'] # takes their food (health is negative here, so don't add it)
     
     # Update environment
     update_environment(environment, entity, interaction_target)
@@ -119,7 +107,7 @@ def interact_HUNT(environment, entity):
     interaction_target = closest_node(environment, entity, distance_threshold=20)
     if interaction_target is None:
         return
-    if not (interaction_target['is_Alive'] & (interaction_target['name'] == entity.name)):
+    if not interaction_target['is_Alive']:
         return
     if not (entity.energy > 5):
         return
@@ -127,10 +115,10 @@ def interact_HUNT(environment, entity):
     environment['hunt'] = environment['hunt'] + [entity.position, interaction_target['position']]
     entity.energy -= 5
     entity.liked -= (interaction_target['liked']+100) # Reduces 'liked' metric by how much the target was liked + 100
-    entity.position = interaction_target['position'] # sets position of entity on top of target
+    entity.position = list(interaction_target['position']) # sets position of entity on top of target (copy, not alias)
+    entity.food += (interaction_target['food'] + max(interaction_target['health'], 0)*interaction_target['size']) # takes their food and some (before health is zeroed)
     interaction_target['health'] = 0 # kills target
     interaction_target['is_Alive'] = False # kills target
-    interaction_target['cause_of_death'] = 'Hunted' #cod huntedw
-    entity.food += (interaction_target['food'] + interaction_target['health']*interaction_target['size']) # takes their food and some
+    interaction_target['cause_of_death'] = 'Hunted'
     print(f"{entity.name} -HUNTED-> {interaction_target['name']}")
     update_environment(environment=environment, entity=entity, interaction_target=interaction_target)

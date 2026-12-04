@@ -3,6 +3,7 @@ from Entity.genetics import *
 from Entity.entity import Entity
 import numpy as np
 import json
+import os
 
 class Generation:
     def __init__(self, entities, population_limit) -> list:
@@ -25,7 +26,9 @@ class Generation:
                 
             entity_list.append(Entity(properties=new_ent_dict))
             
-        with open("src/World/Data/data.json", 'w') as f:
+        data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'Data')
+        os.makedirs(data_dir, exist_ok=True)
+        with open(os.path.join(data_dir, 'data.json'), 'w') as f:
             json.dump(environment, f)
         return entity_list
         
@@ -46,4 +49,4 @@ class Generation:
         def get_average_current_velocity():
             return round(np.mean(np.asarray([entity.current_velocity for entity in self.entities])), 2)
         
-        print(f'Genes: {get_unique_genes()}\nAge: {get_average_age()}\nStrength: {get_average_strength()}\nChildren {get_average_children()}\nFood: {get_average_food()}\nCurrent Velocity: {get_average_current_velocity()}')
+        print(f'Survivors: {len(self.entities)}/{self.population_limit}\nGenes: {get_unique_genes()}\nAge: {get_average_age()}\nStrength: {get_average_strength()}\nChildren {get_average_children()}\nFood: {get_average_food()}\nCurrent Velocity: {get_average_current_velocity()}')

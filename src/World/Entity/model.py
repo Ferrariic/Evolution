@@ -31,14 +31,14 @@ class Model:
             input_mask = self.brain[:,0] == 'input'
             output_mask = self.brain[input_mask][:,2] == 'output'
             hidden_mask = self.brain[input_mask][:,2] == 'inner'
-            input_calculations = np.take(inputs, self.brain[input_mask][:,1].astype('uint8'))*self.brain[input_mask][:,4].astype(np.float) # calculate input layer to cast into inner and output
+            input_calculations = np.take(inputs, self.brain[input_mask][:,1].astype('uint8'))*self.brain[input_mask][:,4].astype(float) # calculate input layer to cast into inner and output
 
             '''assign inner and output values from input solve'''
             output_idx = self.brain[input_mask][output_mask][:,3].astype('uint8')
-            outputs = np.bincount(output_idx, weights=input_calculations[output_mask].astype(np.float))
+            outputs = np.bincount(output_idx, weights=input_calculations[output_mask].astype(float))
 
             hidden_idx = self.brain[input_mask][hidden_mask][:,3].astype('uint8')
-            hiddens = np.bincount(hidden_idx, weights=input_calculations[hidden_mask].astype(np.float))
+            hiddens = np.bincount(hidden_idx, weights=input_calculations[hidden_mask].astype(float))
 
             """
                 Solve Hidden Layer
@@ -60,11 +60,12 @@ class Model:
                 return choice
             
             try:
-                shift = np.max(self.brain[hidden_solve_mask][:,1].astype(np.uint8))-hiddens.shape[0]+1
-                hiddens = np.pad(hiddens, (0, shift), 'constant')
+                # int, not uint8: uint8 subtraction wraps around to ~255 and pads a huge array
+                shift = int(np.max(self.brain[hidden_solve_mask][:,1].astype(int)))-hiddens.shape[0]+1
+                hiddens = np.pad(hiddens, (0, max(shift, 0)), 'constant')
             except ValueError:
                 pass
-            hidden_calculations = np.take(hiddens, self.brain[hidden_solve_mask][:,1].astype('uint8'))*self.brain[hidden_solve_mask][:,4].astype(np.float)
+            hidden_calculations = np.take(hiddens, self.brain[hidden_solve_mask][:,1].astype('uint8'))*self.brain[hidden_solve_mask][:,4].astype(float)
 
             '''hidden layer merges values'''
             hidden_merge_idx = self.brain[hidden_solve_mask][hidden_merge_mask][:,3].astype('uint8')
@@ -92,5 +93,6 @@ class Model:
             choice = {'brain_status':str(np.argmax(outputs))}
             return choice
         except Exception as e:
-            #print(e)
+            # Don't fail silently: a crashing brain looks exactly like a brain that chose nothing.
+            print(f'Brain error: {type(e).__name__}: {e}')
             return {'brain_status':'No Thoughts Could Be Created'}
